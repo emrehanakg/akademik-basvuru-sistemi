@@ -1,0 +1,27 @@
+# Ortam değişkenleri (ASLA commit etme)
+.env
+*.env.local
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+
+# Node.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# IDE
+.idea/
+.vscode/
+
+# Docker volume verileri
+data/

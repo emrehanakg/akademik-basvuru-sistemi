@@ -1,0 +1,63 @@
+iversion: '3.7'
+
+services:
+  # --- 1. Veritabanı (PostgreSQL) ---
+  postgres:
+    image: postgres:15
+    environment:
+      - POSTGRES_USER=kratos
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=kratos
+    ports:
+      - "5432:5432"
+
+  # --- 2. Ory Kratos (Kimlik Servisi) ---
+  kratos-migrate:
+    image: oryd/kratos:v1.0.0
+    environment:
+      - DSN=postgres://kratos:secret@postgres:5432/kratos?sslmode=disable&max_conns=20&max_idle_conns=4
+    volumes:
+      - ./kratos:/etc/config/kratos
+    command: -c /etc/config/kratos/kratos.yml migrate sql -e --yes
+    depends_on:
+      - postgres
+
+  kratos:
+    image: oryd/kratos:v1.0.0
+    ports:
+      - "4433:4433" # Public API (Frontend buraya istek atar)
+      - "4434:4434" # Admin API
+    environment:
+      - DSN=postgres://kratos:secret@postgres:5432/kratos?sslmode=disable
+      - LOG_LEVEL=debug
+    command: serve -c /etc/config/kratos/kratos.yml --dev
+    volumes:
+      - ./kratos:/etc/config/kratos
+    depends_on:
+      - kratos-migrate
+
+  # --- 3. MailSlurper (Fake Email Servisi - Doğrulama mailleri buraya düşer) ---
+  mailslurper:
+    image: oryd/mailslurper:latest-smtps
+    ports:
+      - "4436:4436"
+      - "4437:4437"
+
+  # --- 4. Backend API (Senin yazdığın servis) ---
+  backend:
+    build: ./backend
+    ports:
+      - 7001:7001"
+    environment:
+      - DB_HOST=postgres
+      
+  # --- 5. MinIO (Dosya Depolama) ---
+  minio:
+    image: minio/minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: password
+    command: server /data --console-address ":9001"
